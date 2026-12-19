@@ -1,0 +1,143 @@
+/*
+ * FairSplit design tokens. See docs/DESIGN.md for the rationale.
+ * Semantic CSS variables switch with the theme; Tailwind utilities read them via @theme inline.
+ * Contrast (text on --surface): ink-muted ≥ 4.5:1, accent/owe/receive/pending ≥ 5:1 in light mode.
+ */
+
+:root {
+  /* Neutrals — cool "chalk" with a faint peacock tint */
+  --canvas: #f2f5f4;
+  --surface: #ffffff;
+  --surface-sunken: #e9efed;
+  --ink: #102120;
+  --ink-muted: #4c605d;
+  --ink-subtle: #7b8c89;
+  --line: #d9e3e0;
+  --line-strong: #c3d1cd;
+  --scrim: #06100f;
+
+  /* Brand accent — peacock teal */
+  --accent: #0b6e79;
+  --accent-strong: #08545d;
+  --accent-soft: #dcefef;
+  --on-accent: #ffffff;
+
+  /* Money semantics */
+  --owe: #b8312a; /* chili */
+  --owe-soft: #fbe5e3;
+  --receive: #1a7340; /* leaf */
+  --receive-soft: #dff2e6;
+  --pending: #9a5b00; /* marigold, text-safe shade */
+  --pending-soft: #fdf0d5;
+  --pending-fill: #f2a516;
+
+  /* Single-series chart marks (validated: lightness band, chroma floor, contrast on surface) */
+  --chart-1: #0b8f9c;
+
+  /* Categorical slots, fixed order (validated adjacent CVD ΔE ≥ 11.8; some sit under 3:1 on white,
+     so every chart using them shows a legend with names and amounts). "Other" is a neutral. */
+  --cat-1: #257de0;
+  --cat-2: #f47230;
+  --cat-3: #00b894;
+  --cat-4: #f2a600;
+  --cat-5: #ee7fac;
+  --cat-6: #008a17;
+  --cat-7: #6a4ce2;
+  --cat-other: #9aa6a4;
+}
+
+.dark {
+  /* Midnight: deep navy neutrals that let the peacock accent and the money colours glow without
+     glare. Text contrast on --surface: ink 14.9:1, ink-muted 7.9:1, accent/owe/receive/pending ≥ 7.8:1. */
+  --canvas: #0a1020;
+  --surface: #121a2b;
+  --surface-sunken: #0d1525;
+  --ink: #e8eef8;
+  --ink-muted: #a3b0c5;
+  --ink-subtle: #707e96;
+  --line: #222d43;
+  --line-strong: #303d58;
+  --scrim: #02050c;
+
+  --accent: #4fc6cc;
+  --accent-strong: #93e0e3;
+  --accent-soft: #12303d;
+  --on-accent: #032529;
+
+  --owe: #ff8e85;
+  --owe-soft: #3b1c27;
+  --receive: #62d699;
+  --receive-soft: #0f312c;
+  --pending: #f2bd5a;
+  --pending-soft: #362b19;
+  --pending-fill: #f2bd5a;
+
+  --chart-1: #38bcc3;
+
+  /* Same eight hues stepped for the dark surface (validated on #121a2b: all checks pass). */
+  --cat-1: #338ced;
+  --cat-2: #e76624;
+  --cat-3: #00a888;
+  --cat-4: #d28e05;
+  --cat-5: #e24d8b;
+  --cat-6: #0aac23;
+  --cat-7: #9887ef;
+  --cat-other: #6b7890;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-owe: var(--owe);
+  --color-owe-soft: var(--owe-soft);
+  --color-receive: var(--receive);
+  --color-receive-soft: var(--receive-soft);
+  --color-pending: var(--pending);
+  --color-pending-soft: var(--pending-soft);
+  --color-pending-fill: var(--pending-fill);
+  --color-chart-1: var(--chart-1);
+  --color-cat-other: var(--cat-other);
+}
+
+@theme {
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display:
+    'Bricolage Grotesque Variable', 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale — ratio ≈ 1.25, tuned for phones first */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.25rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.625rem;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.75rem;
+  --text-headline: 1.75rem;
+  --text-headline--line-height: 2.125rem;
+  --text-display: 2.75rem;
+  --text-display--line-height: 1;
+  --text-figure: 3.5rem;
+  --text-figure--line-height: 1;
+
+  /* Radii carry hierarchy: the bigger the surface, the softer the corner */
+  --radius-control: 0.875rem;
+  --radius-card: 1.25rem;
+  --radius-sheet: 1.75rem;
+
+  --shadow-float: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -12px rgb(6 16 15 / 0.28);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}

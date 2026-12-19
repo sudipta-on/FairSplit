@@ -1,0 +1,180 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    font-feature-settings: 'ss01' on;
+    min-height: 100dvh;
+  }
+  /* One focus treatment everywhere; never removed, only shown for keyboard users. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+/* Amounts and anything that lines up in columns. */
+@utility tabular {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Frosted chrome: used only for floating UI (bottom nav, top bar, sheet header). Content stays solid. */
+@utility glass {
+  background: color-mix(in oklab, var(--surface) 74%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+}
+
+/* Horizontal scrollers (tab rows) without a visible scrollbar; still scrollable by touch and keys. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+@utility pl-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+dialog.sheet-dialog::backdrop {
+  background: color-mix(in oklab, var(--scrim) 48%, transparent);
+  animation: backdrop-in 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Dropdown lists (Listbox) open with a short drop and fade; nothing moves with reduced motion. */
+@keyframes listbox-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.listbox-pop {
+  animation: listbox-pop 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.listbox-pop.origin-bottom {
+  animation-name: listbox-pop-up;
+}
+@keyframes listbox-pop-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .listbox-pop,
+  .listbox-pop.origin-bottom {
+    animation: none;
+  }
+}
+
+/* Glossy, raised 3D look for the active choice and main sign-in button: a light top edge,
+   a darker lip underneath and a soft coloured drop shadow. Pressing pushes it down. */
+@utility gloss-accent {
+  color: var(--on-accent);
+  background-image:
+    linear-gradient(180deg, rgb(255 255 255 / 0.28) 0%, rgb(255 255 255 / 0.06) 48%, transparent 52%),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--accent) 82%, white) 0%,
+      var(--accent) 55%,
+      color-mix(in oklab, var(--accent) 82%, black) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -2px 0 rgb(0 0 0 / 0.16),
+    0 2px 0 color-mix(in oklab, var(--accent) 55%, black),
+    0 10px 22px -8px color-mix(in oklab, var(--accent) 80%, transparent);
+}
+
+/* The recessed track the glossy choice slides in. */
+@utility gloss-track {
+  background: var(--surface-sunken);
+  box-shadow:
+    inset 0 2px 4px rgb(6 16 15 / 0.14),
+    inset 0 -1px 0 rgb(255 255 255 / 0.5);
+  @variant dark {
+    box-shadow:
+      inset 0 2px 5px rgb(0 0 0 / 0.45),
+      inset 0 -1px 0 rgb(255 255 255 / 0.05);
+  }
+}
+
+@utility press-3d {
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    filter 150ms ease;
+  &:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+  &:active:not(:disabled) {
+    transform: translateY(2px);
+  }
+}
