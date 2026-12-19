@@ -95,97 +95,122 @@ function mustAllocate({ spec, candidates }: Scenario): AllocationLine[] {
 }
 
 const params = { numRuns: RUNS };
+/** 100,000 cases take a few seconds here and several times that on a shared CI runner. */
+const PROPERTY_TIMEOUT = 120_000;
 
 describe('allocation guarantees (property-based)', () => {
-  it('exactness, non-negativity, quota, fixed fidelity, exclusion — checked by the independent verifier', async () => {
-    await fc.assert(
-      fc.property(scenarioArb, (scenario) => {
-        expect(verifyAllocation(scenario.spec, mustAllocate(scenario))).toEqual([]);
-      }),
-      params,
-    );
-  });
+  it(
+    'exactness, non-negativity, quota, fixed fidelity, exclusion — checked by the independent verifier',
+    async () => {
+      await fc.assert(
+        fc.property(scenarioArb, (scenario) => {
+          expect(verifyAllocation(scenario.spec, mustAllocate(scenario))).toEqual([]);
+        }),
+        params,
+      );
+    },
+    PROPERTY_TIMEOUT,
+  );
 
-  it('is deterministic regardless of key, array or candidate order', async () => {
-    await fc.assert(
-      fc.property(scenarioArb, fc.integer(), (scenario, salt) => {
-        // Seeded Fisher–Yates shuffle (deterministic per generated salt, so failures replay).
-        let state = salt >>> 0 || 1;
-        const next = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0);
-        const shuffle = <T>(items: readonly T[]): T[] => {
-          const out = [...items];
-          for (let i = out.length - 1; i > 0; i--) {
-            const j = next() % (i + 1);
-            [out[i], out[j]] = [out[j] as T, out[i] as T];
-          }
-          return out;
-        };
-        const reordered: Scenario = {
-          candidates: shuffle(scenario.candidates),
-          spec: {
-            ...scenario.spec,
-            fixed: Object.fromEntries(shuffle(Object.entries(scenario.spec.fixed))),
-            pool: {
-              ...scenario.spec.pool,
-              weights: Object.fromEntries(shuffle(Object.entries(scenario.spec.pool.weights))),
+  it(
+    'is deterministic regardless of key, array or candidate order',
+    async () => {
+      await fc.assert(
+        fc.property(scenarioArb, fc.integer(), (scenario, salt) => {
+          // Seeded Fisher–Yates shuffle (deterministic per generated salt, so failures replay).
+          let state = salt >>> 0 || 1;
+          const next = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0);
+          const shuffle = <T>(items: readonly T[]): T[] => {
+            const out = [...items];
+            for (let i = out.length - 1; i > 0; i--) {
+              const j = next() % (i + 1);
+              [out[i], out[j]] = [out[j] as T, out[i] as T];
+            }
+            return out;
+          };
+          const reordered: Scenario = {
+            candidates: shuffle(scenario.candidates),
+            spec: {
+              ...scenario.spec,
+              fixed: Object.fromEntries(shuffle(Object.entries(scenario.spec.fixed))),
+              pool: {
+                ...scenario.spec.pool,
+                weights: Object.fromEntries(shuffle(Object.entries(scenario.spec.pool.weights))),
+              },
+              excluded: shuffle(scenario.spec.excluded),
             },
-            excluded: shuffle(scenario.spec.excluded),
-          },
-        };
-        expect(mustAllocate(reordered)).toEqual(mustAllocate(scenario));
-      }),
-      { numRuns: Math.min(RUNS, 20_000) },
-    );
-  });
+          };
+          expect(mustAllocate(reordered)).toEqual(mustAllocate(scenario));
+        }),
+        { numRuns: Math.min(RUNS, 20_000) },
+      );
+    },
+    PROPERTY_TIMEOUT,
+  );
 
-  it('within one allocation, a strictly larger weight never receives less', async () => {
-    await fc.assert(
-      fc.property(scenarioArb, (scenario) => {
-        const decimals = scenario.spec.pool.mode === 'percent' ? PERCENT_DECIMALS : SHARE_DECIMALS;
-        const weighted = mustAllocate(scenario)
-          .filter((line) => line.kind === 'weighted')
-          .map((line) => ({
-            amount: line.amountPaise,
-            weight: scaleDecimal(line.weight ?? '', decimals) ?? 0n,
-          }));
-        for (const a of weighted) {
-          for (const b of weighted) {
-            if (a.weight > b.weight) expect(a.amount >= b.amount).toBe(true);
+  it(
+    'within one allocation, a strictly larger weight never receives less',
+    async () => {
+      await fc.assert(
+        fc.property(scenarioArb, (scenario) => {
+          const decimals = scenario.spec.pool.mode === 'percent' ? PERCENT_DECIMALS : SHARE_DECIMALS;
+          const weighted = mustAllocate(scenario)
+            .filter((line) => line.kind === 'weighted')
+            .map((line) => ({
+              amount: line.amountPaise,
+              weight: scaleDecimal(line.weight ?? '', decimals) ?? 0n,
+            }));
+          // Plain comparisons, not one expect() per pair: with 100,000 cases those calls alone took
+          // longer than the time limit on CI's runners.
+          for (const a of weighted) {
+            for (const b of weighted) {
+              if (a.weight > b.weight && a.amount < b.amount)
+                throw new Error(`weight ${String(a.weight)} got ${String(a.amount)} < ${String(b.amount)}`);
+            }
           }
-        }
-      }),
-      params,
-    );
-  });
+        }),
+        params,
+      );
+    },
+    PROPERTY_TIMEOUT,
+  );
 
-  it('equal weights differ by at most one paisa', async () => {
-    await fc.assert(
-      fc.property(fc.bigInt({ min: 1n, max: MAX_TOTAL }), fc.integer({ min: 1, max: 12 }), (total, size) => {
-        const candidates = Array.from({ length: size }, (_, index) => ({
-          id: `m${String(index)}`,
-          sortOrder: index,
-          active: true,
-        }));
-        const lines = mustAllocate({
-          candidates,
-          spec: {
-            totalPaise: total,
-            fixed: {},
-            pool: {
-              mode: 'shares',
-              weights: Object.fromEntries(candidates.map((candidate) => [candidate.id, '1'])),
-            },
-            excluded: [],
+  it(
+    'equal weights differ by at most one paisa',
+    async () => {
+      await fc.assert(
+        fc.property(
+          fc.bigInt({ min: 1n, max: MAX_TOTAL }),
+          fc.integer({ min: 1, max: 12 }),
+          (total, size) => {
+            const candidates = Array.from({ length: size }, (_, index) => ({
+              id: `m${String(index)}`,
+              sortOrder: index,
+              active: true,
+            }));
+            const lines = mustAllocate({
+              candidates,
+              spec: {
+                totalPaise: total,
+                fixed: {},
+                pool: {
+                  mode: 'shares',
+                  weights: Object.fromEntries(candidates.map((candidate) => [candidate.id, '1'])),
+                },
+                excluded: [],
+              },
+            });
+            const amounts = lines.map((line) => line.amountPaise);
+            const max = amounts.reduce((a, b) => (a > b ? a : b));
+            const min = amounts.reduce((a, b) => (a < b ? a : b));
+            expect(max - min <= 1n).toBe(true);
           },
-        });
-        const amounts = lines.map((line) => line.amountPaise);
-        const max = amounts.reduce((a, b) => (a > b ? a : b));
-        const min = amounts.reduce((a, b) => (a < b ? a : b));
-        expect(max - min <= 1n).toBe(true);
-      }),
-      params,
-    );
-  });
+        ),
+        params,
+      );
+    },
+    PROPERTY_TIMEOUT,
+  );
 });
 
 describe('documented non-guarantees (these paradoxes are expected)', () => {
