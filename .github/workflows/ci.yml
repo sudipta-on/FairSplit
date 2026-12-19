@@ -41,6 +41,12 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
+        env:
+          # The app turns sign-in off without a Supabase address, so the tests need one. These are
+          # placeholders on a domain that never resolves (.invalid): the tests use fake sessions and
+          # check forms only, and CI never talks to the real database.
+          VITE_SUPABASE_URL: https://fairsplit-ci.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

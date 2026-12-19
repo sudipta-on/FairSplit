@@ -61,6 +61,7 @@ test('brand fonts load, include the rupee sign, and support tabular figures', as
     };
     for (const family of families) {
       await document.fonts.load(`40px "${family}"`, '₹0123456789');
+      await document.fonts.ready;
       const loaded = document.fonts.check(`40px "${family}"`, '0');
       // If the face has its own ₹ glyph, the fallback family never comes into play.
       const rupeeGlyph =
@@ -71,6 +72,25 @@ test('brand fonts load, include the rupee sign, and support tabular figures', as
     }
     return out;
   });
+  // Instrument Sans has no ₹ of its own; src/app/rupeeFont.ts lends it Bricolage's. Comparing with
+  // Bricolage directly also catches a fallback font sneaking in where both fallbacks above happen
+  // to share one system font (as on macOS).
+  const rupee = await page.evaluate(async () => {
+    await document.fonts.load('40px "Instrument Sans Variable"', '₹');
+    await document.fonts.load('40px "Bricolage Grotesque Variable"', '₹');
+    await document.fonts.ready;
+    const width = (family: string) => {
+      const span = document.createElement('span');
+      span.textContent = '₹₹₹₹₹';
+      span.style.cssText = `position:absolute;visibility:hidden;font-size:40px;font-weight:400;font-family:"${family}",monospace`;
+      document.body.append(span);
+      const w = span.getBoundingClientRect().width;
+      span.remove();
+      return w;
+    };
+    return { body: width('Instrument Sans Variable'), display: width('Bricolage Grotesque Variable') };
+  });
+  expect(rupee.body).toBeCloseTo(rupee.display, 1);
   expect(report['Instrument Sans Variable']).toEqual({ loaded: true, rupeeGlyph: true, tabular: true });
   expect(report['Bricolage Grotesque Variable']?.loaded).toBe(true);
   expect(report['Bricolage Grotesque Variable']?.rupeeGlyph).toBe(true);

@@ -9,7 +9,9 @@ import { AppProviders } from './app/providers';
 import { router } from './app/router';
 import { initSentry } from './app/sentry';
 import { initThemeSync } from './app/theme';
+import { addRupeeGlyph } from './app/rupeeFont';
 
+addRupeeGlyph();
 void initSentry();
 initThemeSync();
 
